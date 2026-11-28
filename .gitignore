@@ -1,0 +1,84 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+.next/
+out/
+build/
+dist/
+
+# Database (سيُنشأ بعد db:push)
+db/*.db
+db/*.db-journal
+
+# Uploaded files (سير ذاتية)
+uploads/cvs/*
+
+# Logs
+*.log
+dev.log
+server.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Cache
+.cache/
+.turbo/
+
+# Test workaround (pdf-parse v1 bug)
+test/
+
+/test-data/seed-accounts.local.json
+
+# Protect environment files and backups
+.env
+.env.*
+!.env.example
+
+# Backup files
+*.bak
+*.before-*
+*.backup
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Local test and inspection scripts
+scripts/cleanup-previous-test-data.mjs
+scripts/seed-nine-seekers.mjs
+prisma/seed-test.ts
+prisma/check-test-db.ts
+prisma-db-inspection.cjs
+prisma-fk-rules.cjs
+
+# Vercel local configuration
+.vercel/
+
+# Legacy deployment files
+DEPLOYMENT.md
+render.yaml
+start.sh
+
+# Legacy SQLite notification service
+mini-services/
+
+# Old schema preview
+prisma/initial-schema-preview.sql
+
+# Use npm lockfile for deployment
+bun.lock

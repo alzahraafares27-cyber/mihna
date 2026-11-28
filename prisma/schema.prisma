@@ -1,0 +1,247 @@
+// MIHNA (مهنة) — Recruitment Platform Database Schema
+//
+// للنشر المجاني (Render/Neon): استبدل السطر التالي بـ "postgresql"
+//   provider = "postgresql"
+// وضع رابط Neon في .env
+//
+// للتطوير المحلي: اترك "sqlite" (افتراضي)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------- Auth & Users ----------
+model User {
+  id                      String         @id @default(cuid())
+  email                   String         @unique
+  passwordHash            String
+  role                    String         @default("SEEKER") // SEEKER | COMPANY
+  name                    String
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+  privacyPolicyVersion    String?
+  privacyPolicyAcceptedAt DateTime?
+  seeker                  SeekerProfile?
+  company                 Company?
+  sessions                Session[]
+  notifications           Notification[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  ip        String?
+  userAgent String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------- Seeker ----------
+model SeekerProfile {
+  id                         String    @id @default(cuid())
+  userId                     String    @unique
+  fullName                   String
+  phone                      String?
+  city                       String?
+  bio                        String?
+  cvFileName                 String?
+  cvFilePath                 String?
+  cvMime                     String?
+  cvUploadedAt               DateTime?
+  cvText                     String? // extracted text for matching
+  cvParsedJson               String? // JSON: skills, experience, education
+  skillsJson                 String? // quick array of skills
+  consentShareCv             Boolean   @default(false)
+  consentEmailAlerts         Boolean   @default(true)
+  // Optional onboarding fields (تُجمع في صفحة الإعداد بعد التسجيل)
+  notes                      String? // ملاحظات حرّة من المتقدم
+  remoteWork                 Boolean? // العمل عن بُعد: نعم/لا/اختياري
+  preferredHours             String? // ساعات العمل المقبولة (نص حر)
+  acceptableWorkplaces       String[]  @default([])
+  acceptableSchedules        String[]  @default([])
+  acceptableOpportunityTypes String[]  @default([])
+  onboarded                  Boolean   @default(false) // هل أكمل صفحة الإعداد؟
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications       Application[]
+  matchScores        MatchScore[]
+  careerPlans        CareerPlan[]
+  recommendations    Recommendation[]
+  candidatePipelines CandidatePipeline[]
+}
+
+// ---------- Company ----------
+model Company {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  name           String
+  industry       String?
+  city           String?
+  website        String?
+  description    String?
+  logoPath       String?
+  alertThreshold Int      @default(85) // instant alert when match >= threshold
+  weeklyReport   Boolean  @default(true)
+  onboarded      Boolean  @default(false) // هل أكملت الشركة إدخال متطلبات الوظيفة؟
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobs Job[]
+}
+
+// ---------- Jobs ----------
+model Job {
+  id              String   @id @default(cuid())
+  companyId       String
+  title           String
+  category        String? // e.g. "هندسة برمجيات"
+  description     String
+  requirements    String
+  skillsJson      String // JSON array of required skills
+  matchingCriteriaJson String? // Structured professional matching criteria
+  experienceYears Int      @default(0)
+  jobType         String   @default("دوام كامل") // دوام كامل / دوام جزئي / عن بُعد / عقد
+  workplaceType   String?
+  scheduleType    String?
+  opportunityType String?
+  location        String?
+  salaryMin       Int?
+  salaryMax       Int?
+  status          String   @default("OPEN") // OPEN | CLOSED | HIRED
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  applications       Application[]
+  matchScores        MatchScore[]
+  recommendations    Recommendation[]
+  candidatePipelines CandidatePipeline[]
+
+  @@index([companyId])
+  @@index([status])
+}
+
+// ---------- Applications ----------
+model Application {
+  id           String   @id @default(cuid())
+  jobId        String
+  seekerId     String
+  status       String   @default("SUBMITTED") // SUBMITTED | REVIEWING | INTERVIEW | OFFER | REJECTED | HIRED
+  matchPercent Int      @default(0)
+  coverLetter  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  job    Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  seeker SeekerProfile @relation(fields: [seekerId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, seekerId])
+  @@index([seekerId])
+  @@index([jobId])
+}
+
+// ---------- Match scores (cache) ----------
+model MatchScore {
+  id        String   @id @default(cuid())
+  jobId     String
+  seekerId  String
+  percent   Int
+  breakdown String // JSON with explanation
+  createdAt DateTime @default(now())
+
+  job    Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  seeker SeekerProfile @relation(fields: [seekerId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, seekerId])
+  @@index([jobId])
+}
+
+// ---------- Career plans ----------
+model CareerPlan {
+  id        String   @id @default(cuid())
+  seekerId  String
+  planJson  String // full structured plan
+  createdAt DateTime @default(now())
+
+  seeker SeekerProfile @relation(fields: [seekerId], references: [id], onDelete: Cascade)
+
+  @@index([seekerId])
+}
+
+// ---------- Notifications ----------
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String // JOB_MATCH | APPLICATION_STATUS | NEW_CANDIDATE | SYSTEM | INTERVIEW
+  title     String
+  message   String
+  dataJson  String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+}
+
+// ---------- Recommendations (personalized job list) ----------
+model Recommendation {
+  id        String   @id @default(cuid())
+  seekerId  String
+  jobId     String
+  percent   Int
+  reason    String?
+  createdAt DateTime @default(now())
+
+  seeker SeekerProfile @relation(fields: [seekerId], references: [id], onDelete: Cascade)
+  job    Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([seekerId, jobId])
+  @@index([seekerId])
+  @@index([jobId])
+}
+
+// ---------- Candidate hiring pipeline ----------
+model CandidatePipeline {
+  id       String @id @default(cuid())
+  seekerId String
+  jobId    String
+
+  // Permission to view the candidate's CV
+  accessStatus           String    @default("NOT_REQUESTED")
+  consentRequestAttempts Int       @default(0)
+  requestedAt            DateTime?
+  respondedAt            DateTime?
+  revokedAt              DateTime?
+
+  // Recruitment progress
+  hiringStatus String    @default("NOT_STARTED")
+  hiredAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  seeker SeekerProfile @relation(fields: [seekerId], references: [id], onDelete: Cascade)
+  job    Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, seekerId])
+  @@index([seekerId])
+  @@index([jobId])
+  @@index([accessStatus])
+  @@index([hiringStatus])
+}

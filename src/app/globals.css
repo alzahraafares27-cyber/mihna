@@ -1,0 +1,259 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   MIHNA (مهنة) Design System
+   Palette extracted from official brand reference images:
+   - Primary Navy:  #1B3C8C  (trust / corporate)
+   - Deep Navy:     #0E2A6B  (depth / headers)
+   - Bright Blue:   #3B82F6  (primary action)
+   - Orange/Gold:   #F59E0B  (accent / opportunity)
+   - Deep Orange:   #F97316  (CTA / energy)
+   Blue+Orange is an accessible complementary scheme that
+   remains distinguishable for most color-vision deficiencies.
+   ============================================================ */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-cairo);
+  --font-display: var(--font-tajawal);
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  /* Brand palette */
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-blue: var(--blue);
+  --color-steel: var(--steel);
+  --color-pale: var(--pale);
+  --color-mist: var(--mist);
+  --color-orange: var(--orange);
+  --color-amber: var(--amber);
+  --color-gold: var(--gold);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.75rem;
+
+  /* Brand */
+  --navy: #1B3C8C;
+  --navy-deep: #0E2A6B;
+  --blue: #3B82F6;
+  --steel: #6BA3E8;
+  --pale: #A8C6F0;
+  --mist: #D6E6FA;
+  --orange: #F97316;
+  --amber: #F59E0B;
+  --gold: #FBBF24;
+
+  /* Semantic tokens (light) */
+  --background: #F7FAFF;
+  --foreground: #0E1B3A;
+  --card: #FFFFFF;
+  --card-foreground: #0E1B3A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0E1B3A;
+  --primary: #1B3C8C;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EEF5FD;
+  --secondary-foreground: #1B3C8C;
+  --muted: #EEF5FD;
+  --muted-foreground: #4A5B78;
+  --accent: #F59E0B;
+  --accent-foreground: #1A1205;
+  --destructive: #DC2626;
+  --border: #D6E0F0;
+  --input: #D6E0F0;
+  --ring: #3B82F6;
+  --chart-1: #1B3C8C;
+  --chart-2: #F59E0B;
+  --chart-3: #3B82F6;
+  --chart-4: #6BA3E8;
+  --chart-5: #F97316;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0E1B3A;
+  --sidebar-primary: #1B3C8C;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EEF5FD;
+  --sidebar-accent-foreground: #1B3C8C;
+  --sidebar-border: #D6E0F0;
+  --sidebar-ring: #3B82F6;
+}
+
+.dark {
+  --background: #0A1428;
+  --foreground: #EAF1FF;
+  --card: #11214A;
+  --card-foreground: #EAF1FF;
+  --popover: #11214A;
+  --popover-foreground: #EAF1FF;
+  --primary: #5B8DEF;
+  --primary-foreground: #06112B;
+  --secondary: #1A2C5C;
+  --secondary-foreground: #EAF1FF;
+  --muted: #1A2C5C;
+  --muted-foreground: #9DB4DD;
+  --accent: #F59E0B;
+  --accent-foreground: #1A1205;
+  --destructive: #F87171;
+  --border: #25406E;
+  --input: #25406E;
+  --ring: #5B8DEF;
+  --sidebar: #11214A;
+  --sidebar-foreground: #EAF1FF;
+  --sidebar-primary: #5B8DEF;
+  --sidebar-primary-foreground: #06112B;
+  --sidebar-accent: #1A2C5C;
+  --sidebar-accent-foreground: #EAF1FF;
+  --sidebar-border: #25406E;
+  --sidebar-ring: #5B8DEF;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "kern", "liga", "calt";
+    text-rendering: optimizeLegibility;
+  }
+
+  /* RTL: Arabic numerals stay LTR for readability */
+  [dir="rtl"] .ltr-num {
+    direction: ltr;
+    unicode-bidi: embed;
+  }
+
+  /* Custom scrollbar for long lists */
+  .scroll-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scroll-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: var(--pale);
+    border-radius: 999px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb:hover {
+    background: var(--steel);
+  }
+
+  /* Focus ring for keyboard users (accessibility) */
+  :focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* High-contrast mode support */
+  @media (prefers-contrast: more) {
+    :root {
+      --border: #0E2A6B;
+      --input: #0E2A6B;
+      --ring: #0E2A6B;
+    }
+  }
+}
+
+/* Accessible gradient text */
+.text-gradient-brand {
+  background: linear-gradient(120deg, var(--navy) 0%, var(--blue) 60%, var(--steel) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-gradient-accent {
+  background: linear-gradient(120deg, var(--orange) 0%, var(--amber) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle brand hero background */
+.bg-hero {
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(900px 500px at 5% 110%, rgba(245,158,11,0.16), transparent 55%),
+    linear-gradient(180deg, #F7FAFF 0%, #EEF5FD 100%);
+}
+.dark .bg-hero {
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(91,141,239,0.22), transparent 60%),
+    radial-gradient(900px 500px at 5% 110%, rgba(245,158,11,0.18), transparent 55%),
+    linear-gradient(180deg, #0A1428 0%, #11214A 100%);
+}
+
+/* Skip-link for screen readers */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  right: 1rem;
+  z-index: 100;
+  background: var(--navy);
+  color: #fff;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  transition: top 0.2s ease;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print-friendliness */
+@media print {
+  header, footer, .no-print { display: none !important; }
+  body { background: #fff !important; }
+}
