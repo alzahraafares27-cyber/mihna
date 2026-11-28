@@ -1,4 +1,4 @@
-import { getAI } from "./cloudflare";
+﻿import { getAI } from "./cloudflare";
 import { z } from "zod";
 export { getAI } from "./cloudflare";
 
@@ -63,7 +63,7 @@ const stringList = (maxItems: number, maxLength = 100) =>
 const projectSchema = z.object({
   name: boundedString(150),
   role: boundedString(120).optional(),
-  description: boundedString(1500),
+  description: boundedString(1500).default(""),
   technologies: stringList(30, 80).default([]),
   outcomes: stringList(10, 300).default([]),
 }).strict();
