@@ -16,8 +16,9 @@ import { Briefcase, Plus, Loader2, Building2, Users, Bell, Trash2, Eye, Sparkles
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-store";
 import { toast } from "sonner";
-import { TECH_CATEGORIES, JOB_TYPES, YEMEN_GOVERNORATES, TECH_SKILLS_LIBRARY, APPLICATION_STATUSES, formatRelative } from "@/lib/constants";
+import { YEMEN_GOVERNORATES, formatRelative } from "@/lib/constants";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { JobCreationForm } from "@/components/company/job-creation-form";
 
 export function CompanyDashboard() {
   const { user } = useAuth();
@@ -289,346 +290,31 @@ const updateJobStatus = async (
   );
 }
 
-function JobFormDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
-  const [saving, setSaving] = React.useState(false);
-
-const [requiredSkills, setRequiredSkills] = React.useState<string[]>([]);
-const [preferredSkills, setPreferredSkills] = React.useState<string[]>([]);
-
-const [requiredTasks, setRequiredTasks] = React.useState<string[]>([]);
-const [preferredTasks, setPreferredTasks] = React.useState<string[]>([]);
-const [requiredEducation, setRequiredEducation] = React.useState<string[]>([]);
-const [preferredEducation, setPreferredEducation] = React.useState<string[]>([]);
-
-const [requiredCertifications, setRequiredCertifications] = React.useState<string[]>([]);
-const [preferredCertifications, setPreferredCertifications] = React.useState<string[]>([]);
-
-const [requiredLanguages, setRequiredLanguages] = React.useState<string[]>([]);
-const [preferredLanguages, setPreferredLanguages] = React.useState<string[]>([]);
-const [workplaceType, setWorkplaceType] = React.useState("REMOTE");
-const [scheduleType, setScheduleType] = React.useState("FULL_TIME");
-const [opportunityType, setOpportunityType] = React.useState("JOB");
-
-    async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
-    if (requiredSkills.length === 0) {
-      return toast.error("أضف مهارة إلزامية واحدة على الأقل.");
-    }
-
-    const fd = new FormData(e.currentTarget);
-    const category = String(fd.get("category") || "");
-    const experienceYears = Number(fd.get("experienceYears") || 0);
-
-    const payload = {
-      title: fd.get("title"),
-      category,
-      description: fd.get("description"),
-      requirements: fd.get("requirements"),
-
-      // توافق مع نظام المطابقة الحالي
-      skills: [...requiredSkills, ...preferredSkills],
-
-      // معايير محرك المطابقة
-      matchingCriteria: {
-        skills: {
-          required: requiredSkills,
-          preferred: preferredSkills,
-        },
-        tasks: {
-          required: requiredTasks,
-          preferred: preferredTasks,
-        },
-        experience: {
-          minimumYears: experienceYears,
-        },
-        specializations: {
-          required: category ? [category] : [],
-          preferred: [],
-        },
-      education: {
-  required: requiredEducation,
-  preferred: preferredEducation,
-},
-certifications: {
-  required: requiredCertifications,
-  preferred: preferredCertifications,
-},
-languages: {
-  required: requiredLanguages,
-  preferred: preferredLanguages,
-},
-      },
-
-      experienceYears,
-jobType: fd.get("jobType"),
-location: fd.get("location"),
-
-workplaceType,
-scheduleType,
-opportunityType,
-    };
-
-    setSaving(true);
-    const { error } = await api("/api/company/jobs", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-    setSaving(false);
-
-    if (error) return toast.error(error);
-
-    toast.success("تم نشر الوظيفة! وكيل الإشعارات يبحث عن المرشحين المناسبين الآن.");
-    onCreated();
-  }
-
+function JobFormDialog({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated: () => void;
+}) {
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto scroll-thin">
         <DialogHeader>
-          <DialogTitle className="text-xl text-navy">نشر وظيفة جديدة</DialogTitle>
-          <DialogDescription>املأ التفاصيل بدقة ليحسب وكيل المطابقة أفضل المرشحين</DialogDescription>
+          <DialogTitle className="text-xl text-navy">
+            نشر وظيفة جديدة
+          </DialogTitle>
+          <DialogDescription>
+            املأ التفاصيل بدقة ليحسب وكيل المطابقة أفضل المرشحين
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="grid sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="title">المسمى الوظيفي *</Label>
-              <Input id="title" name="title" required minLength={3} placeholder="مثال: مطور واجهات أمامية" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="category">التخصص</Label>
-              <Select name="category">
-                <SelectTrigger id="category"><SelectValue placeholder="اختر" /></SelectTrigger>
-                <SelectContent>
-                  {TECH_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="grid sm:grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="experienceYears">سنوات الخبرة</Label>
-              <Input id="experienceYears" name="experienceYears" type="number" min={0} max={40} defaultValue={0} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="jobType">نوع الدوام</Label>
-              <Select name="jobType" defaultValue="دوام كامل">
-                <SelectTrigger id="jobType"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {JOB_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-  <Label htmlFor="location">المحافظة</Label>
-  <Select name="location">
-    <SelectTrigger id="location">
-      <SelectValue placeholder="اختر المحافظة" />
-    </SelectTrigger>
-    <SelectContent>
-      {YEMEN_GOVERNORATES.map((governorate) => (
-        <SelectItem key={governorate} value={governorate}>
-          {governorate}
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-</div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="description">وصف الوظيفة *</Label>
-            <Textarea id="description" name="description" required minLength={20} rows={4} placeholder="صف الوظيفة والمسؤوليات..." />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="requirements">المتطلبات *</Label>
-            <Textarea id="requirements" name="requirements" required minLength={10} rows={3} placeholder="المؤهلات والمتطلبات المطلوبة..." />
-          </div>
-          <SkillPicker
-  title="المهارات الإلزامية"
-  skills={requiredSkills}
-  setSkills={setRequiredSkills}
-/>
 
-<SkillPicker
-  title="المهارات المفضلة"
-  skills={preferredSkills}
-  setSkills={setPreferredSkills}
-/>
-<div className="space-y-3">
-  <h3 className="font-semibold text-navy">المؤهلات التعليمية</h3>
-
-  <SkillPicker
-    title="المؤهلات الإلزامية"
-    skills={requiredEducation}
-    setSkills={setRequiredEducation}
-  />
-
-  <SkillPicker
-    title="المؤهلات المفضلة"
-    skills={preferredEducation}
-    setSkills={setPreferredEducation}
-  />
-</div>
-
-<div className="space-y-3">
-  <h3 className="font-semibold text-navy">الشهادات المهنية</h3>
-
-  <SkillPicker
-    title="الشهادات الإلزامية"
-    skills={requiredCertifications}
-    setSkills={setRequiredCertifications}
-  />
-
-  <SkillPicker
-    title="الشهادات المفضلة"
-    skills={preferredCertifications}
-    setSkills={setPreferredCertifications}
-  />
-</div>
-
-<div className="space-y-3">
-  <h3 className="font-semibold text-navy">اللغات</h3>
-
-  <SkillPicker
-    title="اللغات الإلزامية"
-    skills={requiredLanguages}
-    setSkills={setRequiredLanguages}
-  />
-
-  <SkillPicker
-    title="اللغات المفضلة"
-    skills={preferredLanguages}
-    setSkills={setPreferredLanguages}
-  />
-</div>
-<div className="space-y-3">
-  <h3 className="font-semibold text-navy">شروط العمل</h3>
-
-  <div className="grid sm:grid-cols-3 gap-3">
-    <div className="space-y-1.5">
-      <Label>مكان العمل</Label>
-      <Select
-        value={workplaceType}
-        onValueChange={setWorkplaceType}
-      >
-        <SelectTrigger>
-          <SelectValue placeholder="اختر مكان العمل" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="REMOTE">عن بُعد</SelectItem>
-          <SelectItem value="ONSITE">من مقر الشركة</SelectItem>
-          <SelectItem value="HYBRID">هجين</SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
-
-    <div className="space-y-1.5">
-      <Label>جدول العمل</Label>
-      <Select
-        value={scheduleType}
-        onValueChange={setScheduleType}
-      >
-        <SelectTrigger>
-          <SelectValue placeholder="اختر جدول العمل" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="FULL_TIME">دوام كامل</SelectItem>
-          <SelectItem value="PART_TIME">دوام جزئي</SelectItem>
-          <SelectItem value="FLEXIBLE">مرن</SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
-
-    <div className="space-y-1.5">
-      <Label>نوع الفرصة</Label>
-      <Select
-        value={opportunityType}
-        onValueChange={setOpportunityType}
-      >
-        <SelectTrigger>
-          <SelectValue placeholder="اختر نوع الفرصة" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="JOB">وظيفة</SelectItem>
-          <SelectItem value="TEMPORARY_CONTRACT">عقد مؤقت</SelectItem>
-          <SelectItem value="INTERNSHIP">تدريب</SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
-  </div>
-</div>
-<div className="space-y-3">
-  <h3 className="font-semibold text-navy">المهام والمسؤوليات</h3>
-
-  <SkillPicker
-    title="المهام الإلزامية"
-    skills={requiredTasks}
-    setSkills={setRequiredTasks}
-  />
-
-  <SkillPicker
-    title="المهام المفضلة"
-    skills={preferredTasks}
-    setSkills={setPreferredTasks}
-  />
-</div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
-            <Button type="submit" disabled={saving} className="gap-1.5">
-              {saving && <Loader2 className="size-4 animate-spin" />} نشر الوظيفة
-            </Button>
-          </DialogFooter>
-        </form>
+        <JobCreationForm
+          onCreated={onCreated}
+          onCancel={onClose}
+        />
       </DialogContent>
     </Dialog>
-  );
-}
-
-function SkillPicker({
-  title,
-  skills,
-  setSkills,
-}: {
-  title: string;
-  skills: string[];
-  setSkills: (s: string[]) => void;
-}) {
-  const [input, setInput] = React.useState("");
-  function addSkill(s: string) {
-    const v = s.trim();
-    if (!v) return;
-    if (skills.includes(v)) return;
-    setSkills([...skills, v]);
-    setInput("");
-  }
-  return (
-    <div className="space-y-1.5">
-      <Label>{title}</Label>
-      <div className="flex gap-2">
-        <Input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSkill(input); } }} placeholder="اكتب مهارة واضغط Enter" list="skills-list" />
-        <Button type="button" variant="outline" onClick={() => addSkill(input)}>إضافة</Button>
-      </div>
-      <datalist id="skills-list">
-        {TECH_SKILLS_LIBRARY.map((s) => <option key={s} value={s} />)}
-      </datalist>
-      {skills.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {skills.map((s) => (
-            <Badge key={s} variant="secondary" className="gap-1 pr-1">
-              {s}
-              <button type="button" onClick={() => setSkills(skills.filter((x) => x !== s))} className="text-muted-foreground hover:text-destructive">×</button>
-            </Badge>
-          ))}
-        </div>
-      )}
-      <div className="flex flex-wrap gap-1">
-        {TECH_SKILLS_LIBRARY.slice(0, 8).map((s) => !skills.includes(s) && (
-          <button key={s} type="button" onClick={() => addSkill(s)} className="text-[10px] px-1.5 py-0.5 rounded border border-dashed border-border hover:border-navy/40 hover:bg-secondary/50 text-muted-foreground">
-            + {s}
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }
 

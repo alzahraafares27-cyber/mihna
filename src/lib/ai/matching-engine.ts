@@ -34,12 +34,19 @@ export type MatchingEngineInput = {
   experienceAssessment?: ExperienceAssessment;
 };
 
+export type RequirementEvidence = {
+  requirement: string;
+  priority: "required" | "preferred";
+  evidence: string[];
+};
+
 export type CategoryBreakdown = {
   scorePercent: number | null;
   coveragePercent: number;
   matched: string[];
   notMatched: string[];
   unknown: string[];
+  evidence: RequirementEvidence[];
 };
 
 export type MatchingEngineResult = {
@@ -60,12 +67,12 @@ export type MatchingEngineResult = {
 
 const CATEGORY_WEIGHTS = {
   skills: 40,
-  tasks: 25,
-  experience: 15,
-  specializations: 10,
-  education: 5,
-  certifications: 3,
-  languages: 2,
+  experience: 25,
+  specializations: 15,
+  education: 10,
+  certifications: 5,
+  languages: 3,
+  tasks: 2,
 } as const;
 
 const PRIORITY_WEIGHTS = {
@@ -80,6 +87,7 @@ type WeightedItem = {
   requirement: string;
   priority: "required" | "preferred";
   status: RequirementStatus;
+  evidence: string[];
 };
 
 function normalizeRequirement(value: string): string {
@@ -137,23 +145,25 @@ export function calculateMatch(
           priority
         );
 
-        items.push({
-          category,
-          requirement,
-          priority,
-          status: assessment?.status ?? "UNKNOWN",
-        });
+       items.push({
+  category,
+  requirement,
+  priority,
+  status: assessment?.status ?? "UNKNOWN",
+  evidence: assessment?.evidence ?? [],
+});
       }
     }
   }
 
-  if (criteria.experience.minimumYears > 0) {
+   if (criteria.experience.minimumYears > 0) {
     items.push({
       category: "experience",
       requirement: `الخبرة المطلوبة: ${criteria.experience.minimumYears} سنوات`,
       priority: "required",
       status:
         input.experienceAssessment?.minimumYears ?? "UNKNOWN",
+      evidence: input.experienceAssessment?.evidence ?? [],
     });
   }
 
@@ -164,6 +174,7 @@ export function calculateMatch(
       priority: "preferred",
       status:
         input.experienceAssessment?.preferredYears ?? "UNKNOWN",
+      evidence: input.experienceAssessment?.evidence ?? [],
     });
   }
 
@@ -178,6 +189,7 @@ export function calculateMatch(
   let totalEarnedWeight = 0;
 
   for (const category of categoryNames) {
+    const evidence: RequirementEvidence[] = [];
     const categoryItems = items.filter(
       (item) => item.category === category
     );
@@ -198,6 +210,7 @@ export function calculateMatch(
         matched,
         notMatched,
         unknown,
+        evidence,
       };
       continue;
     }
@@ -217,9 +230,17 @@ export function calculateMatch(
 
       evaluatedUnits += units;
 
-      if (item.status === "MATCHED") {
+            if (item.status === "MATCHED") {
         earnedUnits += units;
         matched.push(item.requirement);
+
+        if (item.evidence.length > 0) {
+          evidence.push({
+            requirement: item.requirement,
+            priority: item.priority,
+            evidence: item.evidence,
+          });
+        }
       } else {
         notMatched.push(item.requirement);
       }
@@ -235,7 +256,7 @@ export function calculateMatch(
     totalEvaluatedWeight += categoryEvaluatedWeight;
     totalEarnedWeight += categoryEarnedWeight;
 
-    breakdown[category] = {
+        breakdown[category] = {
       scorePercent:
         evaluatedUnits > 0
           ? roundPercent((earnedUnits / evaluatedUnits) * 100)
@@ -246,6 +267,7 @@ export function calculateMatch(
       matched,
       notMatched,
       unknown,
+      evidence,
     };
   }
 

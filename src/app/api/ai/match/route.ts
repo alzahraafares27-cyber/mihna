@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { computeMatch, parsedCVSchema } from "@/lib/ai/matching";
+import {
+  computeMatch,
+  parsedCVSchema,
+  matchingCriteriaSchema,
+} from "@/lib/ai/matching";
+
+import { buildMatchingInput } from "@/lib/ai/matching-adapter";
+import { calculateMatch } from "@/lib/ai/matching-engine";
 
 export const maxDuration = 60;
 
@@ -81,15 +88,54 @@ try {
   jobSkills = [];
 }
 
-const result = await computeMatch(cv, {
-  title: job.title,
-  requirements: job.requirements,
-  skills: jobSkills,
-  experienceYears: job.experienceYears,
-});
+let result;
 
+if (job.matchingCriteriaJson) {
+  let criteriaData: unknown;
+
+  try {
+    criteriaData = JSON.parse(job.matchingCriteriaJson);
+  } catch {
+    return NextResponse.json(
+      { error: "معايير الوظيفة المحفوظة غير صالحة." },
+      { status: 422 }
+    );
+  }
+
+  const criteriaValidation =
+    matchingCriteriaSchema.safeParse(criteriaData);
+
+  if (!criteriaValidation.success) {
+    return NextResponse.json(
+      { error: "معايير الوظيفة لا تتوافق مع المخطط المعتمد." },
+      { status: 422 }
+    );
+  }
+
+  const input = buildMatchingInput(
+    cv,
+    criteriaValidation.data
+  );
+
+  result = calculateMatch(input);
+} else {
+  // توافق مؤقت مع الوظائف القديمة التي لا تملك معايير منظمة
+  result = await computeMatch(cv, {
+    title: job.title,
+    requirements: job.requirements,
+    skills: jobSkills,
+    experienceYears: job.experienceYears,
+  });
+}
+
+ if (result.percent !== null) {
   await db.matchScore.upsert({
-    where: { jobId_seekerId: { jobId: job.id, seekerId: seeker.id } },
+    where: {
+      jobId_seekerId: {
+        jobId: job.id,
+        seekerId: seeker.id,
+      },
+    },
     update: {
       percent: result.percent,
       breakdown: JSON.stringify(result.breakdown),
@@ -101,6 +147,15 @@ const result = await computeMatch(cv, {
       breakdown: JSON.stringify(result.breakdown),
     },
   });
+} else {
+  // إزالة أي درجة قديمة لم تعد مدعومة بأدلة كافية
+  await db.matchScore.deleteMany({
+    where: {
+      jobId: job.id,
+      seekerId: seeker.id,
+    },
+  });
+}
   await db.candidatePipeline.upsert({
     where: {
       jobId_seekerId: {
