@@ -41,7 +41,7 @@ export function CompanyOnboarding({ onDone }: { onDone: () => void }) {
             مرحباً {user?.name}! 🎉
           </h1>
           <p className="text-muted-foreground mt-2">
-            تم إنشاء حساب شركتكم بنجاح. انشروا أول وظيفة ليجد وكيل المطابقة المرشحين المناسبين.
+            تم إنشاء حساب شركتكم بنجاح. انشروا أول وظيفة لتجد وحدة المطابقة المرشحين المناسبين.
           </p>
         </div>
 
@@ -52,7 +52,7 @@ export function CompanyOnboarding({ onDone }: { onDone: () => void }) {
       <Briefcase className="size-5 text-navy" /> متطلبات الوظيفة
     </CardTitle>
     <CardDescription>
-      املأ تفاصيل الوظيفة بدقة ليحسب وكيل المطابقة أفضل المرشحين.
+      املأ تفاصيل الوظيفة بدقة لتحسب وحدة المطابقة أفضل المرشحين.
     </CardDescription>
   </CardHeader>
 

@@ -158,7 +158,7 @@ npm.cmd run start
 - تنبيه الشركات عند وصول مرشح إلى عتبة المطابقة التي تحددها الشركة.
 - إشعار الباحث بطلبات الوصول إلى سيرته الذاتية.
 - متابعة تحديثات الموافقات ومراحل التوظيف.
-- دعم تحديث الإشعارات عبر HTTP والاستطلاع الدوري.
+- تحديث الإشعارات عبر HTTP، مع استطلاع دوري كل 15 ثانية وإعادة الجلب عند العودة إلى التبويب.
 
 ---
 
@@ -193,17 +193,19 @@ npm.cmd run start
 ```text
 mihna/
 ├── prisma/
-│   ├── migrations/             # ترحيلات قاعدة البيانات
-│   ├── schema.prisma            # مخطط Prisma
-│   └── supabase-ca.crt          # شهادة اتصال قاعدة البيانات
+│   ├── migrations/
+│   └── schema.prisma
 ├── public/
-│   ├── brand-identity.jpg
-│   ├── logo.png
-│   ├── logo.svg
-│   └── robots.txt
+├── scripts/
+│   └── test-career-resource-catalog.ts
+├── mini-services/
+│   └── notification-service/
+│       ├── index.ts
+│       ├── package.json
+│       └── bun.lock
 ├── src/
 │   ├── app/
-│   │   ├── api/                 # مسارات API
+│   │   ├── api/
 │   │   │   ├── ai/
 │   │   │   ├── auth/
 │   │   │   ├── company/
@@ -219,24 +221,30 @@ mihna/
 │   │   ├── seeker/
 │   │   ├── sections/
 │   │   ├── ui/
-│   │   ├── auth-dialog.tsx
-│   │   ├── notification-provider.tsx
-│   │   ├── site-footer.tsx
-│   │   └── site-header.tsx
+│   │   └── notification-provider.tsx
 │   ├── hooks/
 │   └── lib/
 │       ├── ai/
+│       │   ├── career-resources/
+│       │   │   ├── resources/
+│       │   │   ├── __tests__/
+│       │   │   ├── aliases.ts
+│       │   │   ├── catalog.ts
+│       │   │   ├── skill-resolver.ts
+│       │   │   ├── skills.ts
+│       │   │   └── types.ts
 │       │   ├── career.ts
-│       │   ├── cloudflare.ts
 │       │   ├── matching-engine.ts
-│       │   ├── matching.ts
+│       │   ├── matching-orchestrator.ts
 │       │   └── notification.ts
 │       ├── auth.ts
 │       ├── db.ts
 │       ├── email.ts
 │       ├── pdf.ts
 │       └── storage.ts
-├── db/
+├── tests/
+│   ├── cv-fallback.test.ts
+│   └── cv-parser.test.ts
 ├── .env.example
 ├── .gitignore
 ├── package.json
@@ -245,6 +253,8 @@ mihna/
 ├── tailwind.config.ts
 └── tsconfig.json
 ```
+
+ملاحظة: خدمة Socket.IO داخل `mini-services` مستقلة، ولا تعتمد عليها واجهة المنصة الحالية؛ الواجهة تستخدم HTTP والاستطلاع الدوري.
 
 ---
 

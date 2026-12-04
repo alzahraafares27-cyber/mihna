@@ -96,9 +96,9 @@ export function Hero({
               <div className="flex items-center justify-between gap-3 mb-7">
                 <div className="flex items-center gap-3">
                   <img
-                    src="/logo.png"
+                    src="/شعار مهنة_ بوابتك لسوق العمل.png"
                     alt="شعار مِهْنة"
-                    className="size-11 object-contain"
+                    className="size-20 object-contain"
                   />
                   <div>
                     <h2 className="font-display font-bold text-navy">

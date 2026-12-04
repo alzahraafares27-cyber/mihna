@@ -84,7 +84,7 @@ function handleLogout() {
           className="flex items-center gap-2.5 group"
           aria-label="مهنة — الصفحة الرئيسية"
         >
-          <img src="/logo.png" alt="شعار مهنة" className="size-9 object-contain transition-transform group-hover:scale-105" />
+          <img src="/logo.png" alt="شعار مهنة" className="size-11 object-contain transition-transform group-hover:scale-105" />
           <div className="text-right leading-tight">
             <div className="font-display text-xl font-extrabold text-navy">مهنة</div>
             <div className="text-[10px] tracking-widest text-muted-foreground font-semibold">MIHNA</div>

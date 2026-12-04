@@ -54,7 +54,7 @@ export function CompanyDashboard() {
 }
 
 function OverviewTab({ setTab }: { setTab: (t: string) => void }) {
-  const [stats, setStats] = React.useState({ jobs: 0, applications: 0, topMatch: 0 });
+  const [stats, setStats] = React.useState({ jobs: 0, candidates: 0, topMatch: 0 });
   const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
@@ -63,7 +63,7 @@ function OverviewTab({ setTab }: { setTab: (t: string) => void }) {
       const jobs = data?.jobs ?? [];
       const top = jobs.reduce((m, j) => Math.max(m, 0), 0);
       const candidates = jobs.reduce((sum, j) => sum + (j.candidatesCount ?? 0), 0);
-setStats({ jobs: jobs.length, applications: candidates, topMatch: top });
+setStats({ jobs: jobs.length, candidates, topMatch: top });
       setLoading(false);
     })();
   }, []);
@@ -73,7 +73,7 @@ setStats({ jobs: jobs.length, applications: candidates, topMatch: top });
   return (
     <div className="grid md:grid-cols-3 gap-4">
       <StatCard icon={Briefcase} label="الوظائف المنشورة" value={stats.jobs} color="text-navy" />
-      <StatCard icon={Users} label="إجمالي المرشحين" value={stats.applications} color="text-blue" />
+      <StatCard icon={Users} label="إجمالي المرشحين" value={stats.candidates} color="text-blue" />
       <StatCard icon={Target} label="جاهز للاستقبال" value="نعم" color="text-emerald-600" />
       <Card className="md:col-span-3 border-navy/20">
         <CardHeader>
@@ -173,7 +173,7 @@ const updateJobStatus = async (
           <CardContent className="py-16 text-center text-muted-foreground">
             <Briefcase className="size-10 mx-auto mb-3 opacity-40" />
             <p className="font-medium">لم تنشر أي وظيفة بعد</p>
-            <p className="text-xs mt-1">انشر وظيفتك الأولى ليجد وكيل المطابقة المرشحين المناسبين.</p>
+            <p className="text-xs mt-1">انشر وظيفتك الأولى لتجد وحدة المطابقة المرشحين المناسبين.</p>
           </CardContent>
         </Card>
       ) : (
@@ -305,7 +305,7 @@ function JobFormDialog({
             نشر وظيفة جديدة
           </DialogTitle>
           <DialogDescription>
-            املأ التفاصيل بدقة ليحسب وكيل المطابقة أفضل المرشحين
+            املأ التفاصيل بدقة لتحسب وحدة المطابقة أفضل المرشحين
           </DialogDescription>
         </DialogHeader>
 
@@ -459,7 +459,7 @@ const requestCvAccess = async (candidateId: string) => {
           </DialogTitle>
 
           <DialogDescription>
-            {candidates.length} مرشح — مرتبون حسب نسبة المطابقة
+            {candidates.length} مرشح — مرتّبون حسب نسبة المطابقة، مع مراعاة توافق ظروف العمل عند التعادل
           </DialogDescription>
         </DialogHeader>
 
@@ -478,264 +478,287 @@ const requestCvAccess = async (candidateId: string) => {
           <div className="space-y-3">
             {candidates.map((c) => (
               <Card key={c.candidateId} className="border-border/80">
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div className="min-w-0 space-y-2">
-                      {typeof c.matchPercent === "number" && (
-                      <MatchPill percent={c.matchPercent} />
-                         )}
-                      {c.matchBreakdown && (
-  <div className="rounded-lg border bg-secondary/30 p-3 space-y-2">
-    <div className="flex items-center gap-2">
-      <Target className="size-4 text-navy" />
-      <p className="text-sm font-semibold">مؤشرات المطابقة الأولية</p>
-      <Badge variant="outline" className="text-[10px]">
-        المحرك الحالي
-      </Badge>
+
+<CardContent className="p-4">
+  <div className="space-y-3">
+    {/* نسبة المطابقة وحالة التوظيف */}
+    <div className="flex items-center justify-between gap-3 flex-wrap">
+      {typeof c.matchPercent === "number" && (
+        <MatchPill percent={c.matchPercent} />
+      )}
+      <span className="text-xs px-2 py-1 rounded bg-secondary text-foreground">
+        التوظيف: {hiringLabels[c.hiringStatus] ?? c.hiringStatus}
+      </span>
     </div>
 
-    {c.matchBreakdown.reasons?.length > 0 && (
-      <ul className="space-y-1">
-        {c.matchBreakdown.reasons.map(
-          (reason: string, index: number) => (
-            <li
-              key={index}
-              className="text-xs text-muted-foreground"
-            >
-              • {reason}
-            </li>
-          )
-        )}
-      </ul>
-    )}
-
-    {c.matchBreakdown.matchedSkills?.length > 0 && (
-      <div>
-        <p className="text-xs font-medium text-emerald-700 mb-1">
-          مهارات موثقة ومتطابقة
-        </p>
-        <div className="flex flex-wrap gap-1">
-          {c.matchBreakdown.matchedSkills.map(
-            (skill: string, index: number) => (
-              <Badge key={`${skill}-${index}`} variant="secondary">
-                {skill}
-              </Badge>
-            )
-          )}
+    {/* توافق ظروف العمل */}
+    {c.workConditions && c.workConditions.evaluatedCount > 0 && (
+      <div className="space-y-1.5 rounded-lg border bg-secondary/30 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium">توافق ظروف العمل</span>
+          <Badge variant="secondary">
+            {c.workConditions.matchedCount} من {c.workConditions.evaluatedCount} معايير
+          </Badge>
         </div>
-      </div>
-    )}
 
-    {c.matchBreakdown.missingSkills?.length > 0 && (
-      <div>
-        <p className="text-xs font-medium text-orange-700 mb-1">
-          مهارات لم تظهر أدلتها في السيرة
-        </p>
-        <div className="flex flex-wrap gap-1">
-          {c.matchBreakdown.missingSkills.map(
-            (skill: string, index: number) => (
-              <Badge key={`${skill}-${index}`} variant="outline">
-                {skill}
-              </Badge>
-            )
-          )}
-        </div>
-      </div>
-    )}
-
-    <p className="text-[11px] text-muted-foreground">
-      هذه مؤشرات أولية مبنية على محرك المطابقة الحالي، ولا تعني
-      أن المهارات غير الموثقة غير موجودة لدى المرشح.
-    </p>
-  </div>
-)}
-
-                      <div className="flex flex-wrap gap-2 items-center">
-  <span className="text-xs px-2 py-1 rounded bg-blue-50 text-blue-700">
-    الاطلاع: {accessLabels[c.accessStatus] ?? c.accessStatus}
-  </span>
-
-  {!c.canSeeCv &&
-    jobStatus === "OPEN" &&
-    c.accessStatus !== "PENDING" &&
-    ["NOT_REQUESTED", "NOT_REQUIRED", "DECLINED", "REVOKED"].includes(c.accessStatus) &&
-    (c.consentRequestAttempts ?? 0) < 2 && (
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={requestingCandidateId !== null}
-        onClick={() => requestCvAccess(c.candidateId)}
-        className="gap-1.5"
-      >
-        {requestingCandidateId === c.candidateId ? (
-          <Loader2 className="size-3.5 animate-spin" />
+        {c.workConditions.mismatches.length > 0 ? (
+          <div className="text-xs text-muted-foreground">
+            <span className="font-medium text-orange-700">نقاط الاختلاف:</span>{" "}
+            {c.workConditions.mismatches.join("، ")}
+          </div>
         ) : (
-          <Eye className="size-3.5" />
+          <p className="text-xs text-emerald-700">
+            لا توجد اختلافات في المعايير التي أمكن تقييمها.
+          </p>
         )}
-        طلب إذن الاطلاع على السيرة
-      </Button>
+      </div>
     )}
-</div>
 
-{!c.canSeeCv && (
-  <p className="text-xs text-muted-foreground mt-1">
-    محاولات طلب الإذن: {c.consentRequestAttempts ?? 0} من 2
-   {(c.consentRequestAttempts ?? 0) >= 2 &&
-  c.accessStatus !== "PENDING" &&
-  " — استُنفدت محاولتا طلب الإذن لهذه الوظيفة."}
-  </p>
-)}
-
-<div className="mt-3 max-w-xs">
-  <Label className="text-xs mb-1.5 block">
-    تحديث مرحلة التوظيف
-  </Label>
-{updatingCandidateId === c.candidateId && (
-  <div
-    className="text-sm text-muted-foreground flex items-center gap-2 mt-2"
-    role="status"
-    aria-live="polite"
-  >
-    <Loader2 className="h-4 w-4 animate-spin" />
-    جارٍ تحديث حالة التوظيف، يرجى الانتظار...
-  </div>
-)}
-  <Select
-    value={c.hiringStatus}
-    onValueChange={(value) =>
-      updateHiringStatus(c.candidateId, value)
-    }
-    disabled={
-      updatingCandidateId !== null ||
-  jobStatus !== "OPEN" ||
-  !c.canSeeCv ||
-  c.hiringStatus === "HIRED" ||
-  c.hiringStatus === "WITHDRAWN" ||
-  c.hiringStatus === "NOT_SELECTED"
-}
-  >
-    <SelectTrigger className="w-full">
-      <SelectValue placeholder="اختر المرحلة" />
-    </SelectTrigger>
-
-    <SelectContent>
-      {c.hiringStatus === "NOT_STARTED" && (
-        <SelectItem value="NOT_STARTED" disabled>
-          لم تبدأ المراجعة
-        </SelectItem>
-      )}
-
-      {c.hiringStatus === "WITHDRAWN" && (
-        <SelectItem value="WITHDRAWN" disabled>
-          انسحب من الترشيح
-        </SelectItem>
-      )}
-
-      <SelectItem value="UNDER_REVIEW">قيد المراجعة</SelectItem>
-      <SelectItem value="INTERVIEW">مرحلة المقابلة</SelectItem>
-      <SelectItem value="OFFER">عرض وظيفي</SelectItem>
-      <SelectItem value="HIRED">تم التوظيف</SelectItem>
-      <SelectItem value="NOT_SELECTED">لم يتم الاختيار</SelectItem>
-    </SelectContent>
-  </Select>
-  {jobStatus !== "OPEN" && (
-    <p className="text-xs text-muted-foreground mt-1">
-      تم إيقاف تحديث مراحل المرشحين لأن الوظيفة لم تعد مفتوحة.
-    </p>
-  )}
-  {!c.canSeeCv && (
-    <p className="text-xs text-muted-foreground mt-1">
-      يتطلب تحديث المرحلة موافقة الاطلاع على السيرة.
-    </p>
-  )}
-</div>
-
-                        <span className="text-xs px-2 py-1 rounded bg-secondary text-foreground">
-                          التوظيف: {hiringLabels[c.hiringStatus] ?? c.hiringStatus}
-                        </span>
-                      </div>
-
-                      {c.canSeeCv ? (
-  <div>
-    <div className="text-sm mt-2 space-y-1">
-      {c.title && (
-        <div>
-          <span className="text-muted-foreground">المسمى:</span>{" "}
-          {c.title}
+    {/* مؤشرات المطابقة المهنية */}
+    {c.matchBreakdown && (
+      <div className="rounded-lg border bg-secondary/30 p-3 space-y-2">
+        <div className="flex items-center gap-2">
+          <Target className="size-4 text-navy" />
+          <p className="text-sm font-semibold">مؤشرات المطابقة الأولية</p>
+          <Badge variant="outline" className="text-[10px]">
+            المحرك الحالي
+          </Badge>
         </div>
-      )}
 
-      {typeof c.experienceYears === "number" && (
-        <div>
-          <span className="text-muted-foreground">الخبرة:</span>{" "}
-          {c.experienceYears} سنوات
-        </div>
-      )}
+        {c.matchBreakdown.reasons?.length > 0 && (
+          <ul className="space-y-1">
+            {c.matchBreakdown.reasons.map((reason: string, index: number) => (
+              <li key={index} className="text-xs text-muted-foreground">
+                • {reason}
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {c.skills?.length > 0 && (
-        <div className="flex flex-wrap gap-1 mt-2">
-          {c.skills.map((s: string) => (
-            <Badge key={s} variant="outline" className="text-[10px]">
-              {s}
-            </Badge>
-          ))}
-        </div>
-      )}
-
-      {c.education?.length > 0 && (
-        <div className="mt-2">
-          <span className="text-muted-foreground">المؤهلات:</span>
-          {c.education.map((item: any, index: number) => (
-            <div key={index} className="text-xs mt-1">
-              {item.degree}
-              {item.institution ? ` — ${item.institution}` : ""}
+        {c.matchBreakdown.matchedSkills?.length > 0 && (
+          <div>
+            <p className="text-xs font-medium text-emerald-700 mb-1">
+              مهارات موثقة ومتطابقة
+            </p>
+            <div className="flex flex-wrap gap-1">
+              {c.matchBreakdown.matchedSkills.map((skill: string, index: number) => (
+                <Badge key={`${skill}-${index}`} variant="secondary">
+                  {skill}
+                </Badge>
+              ))}
             </div>
-          ))}
+          </div>
+        )}
+
+        {c.matchBreakdown.missingSkills?.length > 0 && (
+          <div>
+            <p className="text-xs font-medium text-orange-700 mb-1">
+              مهارات لم تظهر أدلتها في السيرة
+            </p>
+            <div className="flex flex-wrap gap-1">
+              {c.matchBreakdown.missingSkills.map((skill: string, index: number) => (
+                <Badge key={`${skill}-${index}`} variant="outline">
+                  {skill}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <p className="text-[11px] text-muted-foreground">
+          هذه مؤشرات أولية مبنية على محرك المطابقة الحالي، ولا تعني
+          أن المهارات غير الموثقة غير موجودة لدى المرشح.
+        </p>
+      </div>
+    )}
+
+    {/* حالة إذن الاطلاع وطلب الموافقة */}
+    <div className="flex flex-wrap gap-2 items-center">
+      <span className="text-xs px-2 py-1 rounded bg-blue-50 text-blue-700">
+        الاطلاع: {accessLabels[c.accessStatus] ?? c.accessStatus}
+      </span>
+
+      {!c.canSeeCv &&
+        jobStatus === "OPEN" &&
+        c.accessStatus !== "PENDING" &&
+        ["NOT_REQUESTED", "NOT_REQUIRED", "DECLINED", "REVOKED"].includes(c.accessStatus) &&
+        (c.consentRequestAttempts ?? 0) < 2 && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={requestingCandidateId !== null}
+            onClick={() => requestCvAccess(c.candidateId)}
+            className="gap-1.5"
+          >
+            {requestingCandidateId === c.candidateId ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Eye className="size-3.5" />
+            )}
+            طلب إذن الاطلاع على السيرة
+          </Button>
+        )}
+    </div>
+
+    {!c.canSeeCv && (
+      <p className="text-xs text-muted-foreground">
+        محاولات طلب الإذن: {c.consentRequestAttempts ?? 0} من 2
+        {(c.consentRequestAttempts ?? 0) >= 2 &&
+          c.accessStatus !== "PENDING" &&
+          " — استُنفدت محاولتا طلب الإذن لهذه الوظيفة."}
+      </p>
+    )}
+
+    {/* تحديث مرحلة التوظيف */}
+    <div className="max-w-xs">
+      <Label className="text-xs mb-1.5 block">
+        تحديث مرحلة التوظيف
+      </Label>
+
+      {updatingCandidateId === c.candidateId && (
+        <div
+          className="text-sm text-muted-foreground flex items-center gap-2 mt-2"
+          role="status"
+          aria-live="polite"
+        >
+          <Loader2 className="h-4 w-4 animate-spin" />
+          جارٍ تحديث حالة التوظيف، يرجى الانتظار...
         </div>
+      )}
+
+      <Select
+        value={c.hiringStatus}
+        onValueChange={(value) => updateHiringStatus(c.candidateId, value)}
+        disabled={
+          updatingCandidateId !== null ||
+          jobStatus !== "OPEN" ||
+          !c.canSeeCv ||
+          c.hiringStatus === "HIRED" ||
+          c.hiringStatus === "WITHDRAWN" ||
+          c.hiringStatus === "NOT_SELECTED"
+        }
+      >
+        <SelectTrigger className="w-full">
+          <SelectValue placeholder="اختر المرحلة" />
+        </SelectTrigger>
+
+        <SelectContent>
+          {c.hiringStatus === "NOT_STARTED" && (
+            <SelectItem value="NOT_STARTED" disabled>
+              لم تبدأ المراجعة
+            </SelectItem>
+          )}
+
+          {c.hiringStatus === "WITHDRAWN" && (
+            <SelectItem value="WITHDRAWN" disabled>
+              انسحب من الترشيح
+            </SelectItem>
+          )}
+
+          <SelectItem value="UNDER_REVIEW">قيد المراجعة</SelectItem>
+          <SelectItem value="INTERVIEW">مرحلة المقابلة</SelectItem>
+          <SelectItem value="OFFER">عرض وظيفي</SelectItem>
+          <SelectItem value="HIRED">تم التوظيف</SelectItem>
+          <SelectItem value="NOT_SELECTED">لم يتم الاختيار</SelectItem>
+        </SelectContent>
+      </Select>
+
+      {jobStatus !== "OPEN" && (
+        <p className="text-xs text-muted-foreground mt-1">
+          تم إيقاف تحديث مراحل المرشحين لأن الوظيفة لم تعد مفتوحة.
+        </p>
+      )}
+
+      {!c.canSeeCv && (
+        <p className="text-xs text-muted-foreground mt-1">
+          يتطلب تحديث المرحلة موافقة الاطلاع على السيرة.
+        </p>
       )}
     </div>
 
-    <div className="mt-3">
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="gap-2"
-        onClick={() => {
-          window.open(
-            `/api/company/jobs/${job.id}/candidates/${c.candidateId}/cv`,
-            "_blank",
-            "noopener,noreferrer"
-          );
-        }}
-      >
-        <FileText className="size-4" />
-        عرض السيرة الذاتية PDF
-      </Button>
-    </div>
+    {/* معلومات المرشح والسيرة الذاتية */}
+    {c.canSeeCv ? (
+      <div>
+        <div className="text-sm mt-2 space-y-1">
+          {c.title && (
+            <div>
+              <span className="text-muted-foreground">المسمى:</span>{" "}
+              {c.title}
+            </div>
+          )}
+
+          {typeof c.experienceYears === "number" && (
+            <div>
+              <span className="text-muted-foreground">الخبرة:</span>{" "}
+              {c.experienceYears} سنوات
+            </div>
+          )}
+
+          {c.skills?.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-2">
+              {c.skills.map((s: string) => (
+                <Badge key={s} variant="outline" className="text-[10px]">
+                  {s}
+                </Badge>
+              ))}
+            </div>
+          )}
+
+          {c.education?.length > 0 && (
+            <div className="mt-2">
+              <span className="text-muted-foreground">المؤهلات:</span>
+              {c.education.map((item: any, index: number) => (
+                <div key={index} className="text-xs mt-1">
+                  {item.degree}
+                  {item.institution ? ` — ${item.institution}` : ""}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-3">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="gap-2"
+            onClick={() => {
+              window.open(
+                `/api/company/jobs/${job.id}/candidates/${c.candidateId}/cv`,
+                "_blank",
+                "noopener,noreferrer"
+              );
+            }}
+          >
+            <FileText className="size-4" />
+            عرض السيرة الذاتية PDF
+          </Button>
+        </div>
+      </div>
+    ) : (
+      <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
+        <AlertCircle className="size-3" />
+        لا يمكن عرض السيرة الذاتية قبل توفر موافقة الاطلاع.
+      </p>
+    )}
+
+    {c.requestedAt && (
+      <p className="text-xs text-muted-foreground">
+        تاريخ طلب الاطلاع:{" "}
+        {new Date(c.requestedAt).toLocaleDateString("ar")}
+      </p>
+    )}
+
+    {c.hiredAt && (
+      <p className="text-xs text-muted-foreground">
+        تاريخ التوظيف:{" "}
+        {new Date(c.hiredAt).toLocaleDateString("ar")}
+      </p>
+    )}
   </div>
-                      ) : (
-                        <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
-                          <AlertCircle className="size-3" />
-                          لا يمكن عرض السيرة الذاتية قبل توفر موافقة الاطلاع.
-                        </p>
-                      )}
+</CardContent>
 
-                      {c.requestedAt && (
-                        <p className="text-xs text-muted-foreground">
-                          تاريخ طلب الاطلاع:{" "}
-                          {new Date(c.requestedAt).toLocaleDateString("ar")}
-                        </p>
-                      )}
-
-                      {c.hiredAt && (
-                        <p className="text-xs text-muted-foreground">
-                          تاريخ التوظيف:{" "}
-                          {new Date(c.hiredAt).toLocaleDateString("ar")}
-                        </p>
-                      )}
-                    </div>
-                </CardContent>
               </Card>
             ))}
           </div>

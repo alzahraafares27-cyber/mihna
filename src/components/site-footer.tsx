@@ -10,7 +10,7 @@ export function SiteFooter({ onNavigate }: { onNavigate: (id: string) => void })
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-1">
             <div className="flex items-center gap-2 mb-3">
-              <img src="/logo.png" alt="شعار مهنة" className="size-9 object-contain" />
+              <img src="/logo.png" alt="شعار مهنة" className="size-11 object-contain" />
               <div className="leading-tight">
                 <div className="font-display text-lg font-extrabold text-navy">مهنة</div>
                 <div className="text-[10px] tracking-widest text-muted-foreground font-semibold">MIHNA</div>

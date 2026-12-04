@@ -36,6 +36,7 @@ export function AuthDialog({
   const [role, setRole] = React.useState<Role>(defaultRole);
   const [loading, setLoading] = React.useState(false);
   const [showPwd, setShowPwd] = React.useState(false);
+  const [passwordValue, setPasswordValue] = React.useState("");
   const [agree, setAgree] = React.useState(false);
   const setAuth = useAuth((s) => s.setAuth);
   const refresh = useAuth((s) => s.refresh);
@@ -45,16 +46,34 @@ export function AuthDialog({
     setMode(defaultMode);
     setRole(defaultRole);
     setAgree(false);
+    setPasswordValue("");
   }
 }, [open, defaultMode, defaultRole]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    if (mode === "register" && !agree) {
-      toast.error("يجب الموافقة على سياسة الخصوصية للمتابعة.");
-      return;
-    }
+   if (mode === "register" && !agree) {
+  toast.error("يجب الموافقة على سياسة الخصوصية للمتابعة.");
+  return;
+}
+
+if (mode === "register") {
+  const password = String(form.get("password") || "");
+
+  const isStrongPassword =
+    password.length >= 12 &&
+    password.length <= 128 &&
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9\s]/.test(password);
+
+  if (!isStrongPassword) {
+    toast.error("كلمة المرور لا تستوفي شروط الأمان المطلوبة.");
+    return;
+  }
+}
     setLoading(true);
 
     if (mode === "login") {
@@ -219,30 +238,70 @@ export function AuthDialog({
             <Input id="email" name="email" type="email" required dir="ltr" placeholder="you@example.com" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="password">كلمة المرور</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                name="password"
-                type={showPwd ? "text" : "password"}
-                required
-                minLength={8}
-                dir="ltr"
-                placeholder="••••••••"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPwd((v) => !v)}
-                className="absolute inset-y-0 right-2 grid place-items-center text-muted-foreground hover:text-foreground"
-                aria-label={showPwd ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-              >
-                {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
-            </div>
-            {mode === "register" && (
-              <p className="text-xs text-muted-foreground">8 أحرف على الأقل.</p>
-            )}
-          </div>
+  <Label htmlFor="password">كلمة المرور</Label>
+
+  <div className="relative">
+    <Input
+      id="password"
+      name="password"
+      type={showPwd ? "text" : "password"}
+      required
+      minLength={mode === "register" ? 12 : 8}
+      maxLength={128}
+      dir="ltr"
+      placeholder="••••••••"
+      value={passwordValue}
+      onChange={(e) => setPasswordValue(e.target.value)}
+    />
+
+    <button
+      type="button"
+      onClick={() => setShowPwd((v) => !v)}
+      className="absolute inset-y-0 right-2 grid place-items-center text-muted-foreground hover:text-foreground"
+      aria-label={showPwd ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+    >
+      {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+    </button>
+  </div>
+
+  {mode === "register" && (
+    <div className="space-y-1 text-xs">
+      <p className="text-muted-foreground">
+        يجب أن تحتوي كلمة المرور على الشروط التالية:
+      </p>
+
+      {[
+        {
+          valid: passwordValue.length >= 12,
+          label: "12 خانة على الأقل",
+        },
+        {
+          valid: /[a-z]/.test(passwordValue),
+          label: "حرف إنجليزي صغير (a-z)",
+        },
+        {
+          valid: /[A-Z]/.test(passwordValue),
+          label: "حرف إنجليزي كبير (A-Z)",
+        },
+        {
+          valid: /[0-9]/.test(passwordValue),
+          label: "رقم واحد على الأقل (0-9)",
+        },
+        {
+          valid: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]/.test(passwordValue),
+          label: "رمز خاص واحد على الأقل (! @ # $ %)",
+        },
+      ].map((rule) => (
+        <p
+          key={rule.label}
+          className={rule.valid ? "text-green-600" : "text-muted-foreground"}
+        >
+          {rule.valid ? "✓" : "○"} {rule.label}
+        </p>
+      ))}
+    </div>
+  )}
+</div>
 
 
 {mode === "register" && (
@@ -282,7 +341,11 @@ export function AuthDialog({
           <button
             type="button"
             className="text-navy font-semibold hover:underline"
-            onClick={() => setMode(mode === "login" ? "register" : "login")}
+            onClick={() => {
+  setMode(mode === "login" ? "register" : "login");
+  setPasswordValue("");
+  setShowPwd(false);
+}}
           >
             {mode === "login" ? "أنشئ حساباً" : "سجّل الدخول"}
           </button>

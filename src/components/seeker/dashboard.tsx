@@ -369,6 +369,42 @@ function Row({ label, value }: { label: string; value: any }) {
   );
 }
 
+function CvInfoSection({
+  title,
+  status,
+  children,
+}: {
+  title: string;
+  status?: "FOUND" | "NOT_STATED" | "UNCERTAIN";
+  children: React.ReactNode;
+}) {
+  const statusLabels = {
+    FOUND: "معلومات مستخرجة",
+    NOT_STATED: "لم تذكر في السيرة",
+    UNCERTAIN: "تحتاج إلى مراجعة",
+  };
+
+  return (
+    <section className="rounded-lg border border-border p-3 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-semibold text-sm">{title}</h4>
+        {status && (
+          <Badge variant="outline" className="text-[10px]">
+            {statusLabels[status]}
+          </Badge>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function CvEmptyState({ text }: { text: string }) {
+  return (
+    <p className="text-xs text-muted-foreground">{text}</p>
+  );
+}
+
 function CvTab({ profile, parsedCv, reload }: { profile: any; parsedCv: any; reload: () => void }) {
   const [uploading, setUploading] = React.useState(false);
   const [savingProfile, setSavingProfile] = React.useState(false);
@@ -471,12 +507,12 @@ function CvTab({ profile, parsedCv, reload }: { profile: any; parsedCv: any; rel
     reload();
   }
     return (
-    <div className="space-y-4">
+    <div  className="space-y-4">
       <div className="grid lg:grid-cols-2 gap-4">
       <Card>
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2"><FileText className="size-5 text-navy" /> السيرة الذاتية</CardTitle>
-          <CardDescription>ارفع سيرتك بصيغة PDF ليحللها وكيل المطابقة</CardDescription>
+          <CardDescription>ارفع سيرتك بصيغة PDF لتحللها وحدة المطابقة</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {profile?.cvFileName ? (
@@ -588,6 +624,215 @@ function CvTab({ profile, parsedCv, reload }: { profile: any; parsedCv: any; rel
         </CardContent>
       </Card>
       </div>
+
+      {parsedCv && (
+        <Card>
+          <CardContent className="p-4 sm:p-6">
+            <div className="pt-4 border-t border-border space-y-4">
+              <div>
+                <h4 className="font-semibold text-base">تحليل السيرة الذاتية</h4>
+                <p className="text-xs text-muted-foreground mt-1">
+                  المعلومات التي استخرجها النظام من سيرتك الذاتية
+                </p>
+                {profile?.cvAnalysisSource && (
+                  <div className="mt-2">
+                    <Badge variant="outline">
+                      {profile.cvAnalysisSource === "AI"
+                        ? "مصدر التحليل: الذكاء الاصطناعي"
+                        : profile.cvAnalysisSource === "FALLBACK"
+                          ? "مصدر التحليل: المحرك الاحتياطي"
+                          : "مصدر التحليل غير معروف"}
+                    </Badge>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {[
+                  { label: "المهارات", value: parsedCv.skills?.length ?? 0 },
+                  { label: "الخبرات", value: parsedCv.experience?.length ?? 0 },
+                  { label: "المشاريع", value: parsedCv.projects?.length ?? 0 },
+                  { label: "المؤهلات", value: parsedCv.education?.length ?? 0 },
+                  { label: "الشهادات", value: parsedCv.certifications?.length ?? 0 },
+                  { label: "اللغات", value: parsedCv.languages?.length ?? 0 },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-lg bg-secondary/50 p-3">
+                    <div className="text-xs text-muted-foreground">{item.label}</div>
+                    <div className="font-semibold text-lg mt-1">{item.value}</div>
+                  </div>
+                ))}
+              </div>
+
+              <CvInfoSection
+                title="المعلومات المهنية"
+                status={parsedCv.informationStatus?.specialization}
+              >
+                {parsedCv.title && (
+                  <Row label="المسمى المهني" value={parsedCv.title} />
+                )}
+
+                {parsedCv.summary && (
+                  <p dir="auto" className="text-sm leading-7 text-start">
+                    {parsedCv.summary}
+                  </p>
+                )}
+
+                {parsedCv.specialization?.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {parsedCv.specialization.map((item: string, index: number) => (
+                      <Badge key={`${item}-${index}`} variant="secondary">
+                        <span dir="auto" className="text-start">{item}</span>
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <CvEmptyState text="لم تُحدد تخصصات إضافية." />
+                )}
+              </CvInfoSection>
+
+              <CvInfoSection
+                title="المهارات التقنية"
+                status={parsedCv.informationStatus?.skills}
+              >
+                {parsedCv.skills?.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {parsedCv.skills.map((skill: string, index: number) => (
+                      <Badge key={`${skill}-${index}`} variant="secondary">{skill}</Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <CvEmptyState text="لم تُستخرج مهارات من السيرة." />
+                )}
+
+                {parsedCv.skillEvidence?.length > 0 && (
+                  <div className="space-y-3 pt-2">
+                    <h5 className="text-xs font-semibold text-muted-foreground">أدلة المهارات</h5>
+                    {parsedCv.skillEvidence.map((item: any, index: number) => (
+                      <div key={`${item.skill}-${index}`} className="rounded-md bg-secondary/40 p-3">
+                        <div className="font-medium text-sm mb-2">{item.skill}</div>
+                        {item.evidence?.length > 0 ? (
+                          <ul className="list-disc ps-5 space-y-1 text-xs text-muted-foreground">
+                            {item.evidence.map((evidence: string, evidenceIndex: number) => (
+                              <li key={evidenceIndex}>{evidence}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <CvEmptyState text="لا توجد أدلة تفصيلية لهذه المهارة." />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CvInfoSection>
+
+              <CvInfoSection
+                title="الخبرات العملية"
+                status={parsedCv.informationStatus?.experience}
+              >
+                {parsedCv.experience?.length > 0 ? (
+                  <div className="space-y-3">
+                    {parsedCv.experience.map((item: any, index: number) => (
+                      <div key={index} className="border-s-2 border-primary/30 ps-3 space-y-1">
+                        <div className="font-semibold text-sm">{item.role}</div>
+                        {item.company && <p className="text-xs text-muted-foreground">{item.company}</p>}
+                        {item.duration && <p className="text-xs text-muted-foreground">{item.duration}</p>}
+                        {item.details && <p className="text-sm leading-6 whitespace-pre-line">{item.details}</p>}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <CvEmptyState text="لا توجد خبرات عملية مستخرجة." />
+                )}
+                {parsedCv.experienceYears != null && (
+                  <Row label="إجمالي سنوات الخبرة" value={parsedCv.experienceYears} />
+                )}
+              </CvInfoSection>
+
+              <CvInfoSection
+                title="المشاريع"
+                status={parsedCv.informationStatus?.projects}
+              >
+                {parsedCv.projects?.length > 0 ? (
+                  <div className="space-y-3">
+                    {parsedCv.projects.map((project: any, index: number) => (
+                      <div key={`${project.name}-${index}`} className="rounded-md bg-secondary/40 p-3 space-y-2">
+                        <div className="font-semibold text-sm">{project.name}</div>
+                        {project.role && <p className="text-xs text-muted-foreground">الدور: {project.role}</p>}
+                        {project.description && <p className="text-sm leading-6">{project.description}</p>}
+                        {project.technologies?.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {project.technologies.map((technology: string, i: number) => (
+                              <Badge key={i} variant="outline">{technology}</Badge>
+                            ))}
+                          </div>
+                        )}
+                        {project.outcomes?.length > 0 && (
+                          <ul className="list-disc ps-5 text-xs text-muted-foreground space-y-1">
+                            {project.outcomes.map((outcome: string, i: number) => (
+                              <li key={i}>{outcome}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <CvEmptyState text="لم تُذكر مشاريع في السيرة." />
+                )}
+              </CvInfoSection>
+
+              <CvInfoSection
+                title="التعليم"
+                status={parsedCv.informationStatus?.education}
+              >
+                {parsedCv.education?.length > 0 ? (
+                  <div className="space-y-3">
+                    {parsedCv.education.map((item: any, index: number) => (
+                      <div key={index} className="space-y-1">
+                        <div className="font-medium text-sm">{item.degree}</div>
+                        {item.institution && <p className="text-xs text-muted-foreground">{item.institution}</p>}
+                        {item.year && <p className="text-xs text-muted-foreground">{item.year}</p>}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <CvEmptyState text="لم تُذكر مؤهلات تعليمية في السيرة." />
+                )}
+              </CvInfoSection>
+
+              <CvInfoSection
+                title="الشهادات المهنية"
+                status={parsedCv.informationStatus?.certifications}
+              >
+                {parsedCv.certifications?.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {parsedCv.certifications.map((item: string, index: number) => (
+                      <Badge key={`${item}-${index}`} variant="outline">{item}</Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <CvEmptyState text="لم تُذكر شهادات مهنية في السيرة." />
+                )}
+              </CvInfoSection>
+
+              <CvInfoSection
+                title="اللغات"
+                status={parsedCv.informationStatus?.languages}
+              >
+                {parsedCv.languages?.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {parsedCv.languages.map((item: string, index: number) => (
+                      <Badge key={`${item}-${index}`} variant="secondary">{item}</Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <CvEmptyState text="لم تُذكر لغات في السيرة." />
+                )}
+              </CvInfoSection>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* تفضيلات العمل */}
       <Card>
@@ -722,7 +967,7 @@ function CareerTab() {
     toast.success("تم إنشاء خطة تطوير جديدة!");
   }
 
-  if (loading) return <Loading label="يحلّل وكيل التطوير مسارك المهني..." />;
+  if (loading) return <Loading label="تحلّل وحدة التطوير مسارك المهني..." />;
 
   if (!plan) {
     return (
@@ -730,14 +975,14 @@ function CareerTab() {
         <CardContent className="py-16 text-center text-muted-foreground">
           <Brain className="size-10 mx-auto mb-3 opacity-40" />
           <p className="font-medium">لا توجد خطة تطوير بعد</p>
-          <p className="text-xs mt-1">ارفع سيرتك الذاتية ليتمكن وكيل التطوير من تحليل مهاراتك.</p>
+          <p className="text-xs mt-1">ارفع سيرتك الذاتية لتتمكن وحدة التطوير من تحليل مهاراتك.</p>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div dir="rtl" className="space-y-4 text-right">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h3 className="font-display text-lg font-bold text-navy flex items-center gap-2">
@@ -1072,7 +1317,7 @@ function HiringPipelineTab() {
   }
 
   return (
-    <div className="space-y-4">
+    <div dir="rtl" className="space-y-4">
       <div>
         <h2 className="text-lg font-bold">متابعة مراحل التوظيف</h2>
         <p className="text-sm text-muted-foreground mt-1">

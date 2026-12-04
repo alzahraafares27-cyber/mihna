@@ -184,15 +184,6 @@ export const TECH_SKILLS_LIBRARY = [
   "iOS",
 ] as const;
 
-export const APPLICATION_STATUSES: Record<string, { label: string; color: string }> = {
-  SUBMITTED: { label: "تم التقديم", color: "bg-blue-100 text-blue-800" },
-  REVIEWING: { label: "قيد المراجعة", color: "bg-amber-100 text-amber-800" },
-  INTERVIEW: { label: "دعوة لمقابلة", color: "bg-purple-100 text-purple-800" },
-  OFFER: { label: "عرض وظيفي", color: "bg-emerald-100 text-emerald-800" },
-  REJECTED: { label: "لم ينجح", color: "bg-rose-100 text-rose-800" },
-  HIRED: { label: "تم التوظيف", color: "bg-green-100 text-green-800" },
-};
-
 export function formatRelative(date: Date | string): string {
   const d = typeof date === "string" ? new Date(date) : date;
   const diff = Date.now() - d.getTime();

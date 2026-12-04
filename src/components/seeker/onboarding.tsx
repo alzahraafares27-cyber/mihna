@@ -139,7 +139,7 @@ if (Array.isArray(s?.acceptableOpportunityTypes))
               <FileText className="size-5 text-navy" /> السيرة الذاتية (PDF)
             </CardTitle>
             <CardDescription>
-              ارفع سيرتك الذاتية ليحلّلها وكيل المطابقة ويستخرج مهاراتك وخبراتك تلقائياً.
+              ارفع سيرتك الذاتية لتحلّلها وحدة المطابقة ويستخرج مهاراتك وخبراتك تلقائياً.
             </CardDescription>
           </CardHeader>
           <CardContent>

@@ -86,15 +86,20 @@ export async function POST(request: Request) {
   let reportsSent = 0;
   for (const job of jobs) {
     if (!job.company.weeklyReport) continue;
-    const apps = await db.application.findMany({
-      where: { jobId: job.id },
-      orderBy: { matchPercent: "desc" },
-      take: 5,
-      select: { matchPercent: true, status: true, createdAt: true },
-    });
-    const summary = `تقرير أسبوعي لوظيفة "${job.title}":
-- عدد المتقدمين: ${apps.length}
-- أعلى نسبة تطابق: ${apps[0]?.matchPercent ?? 0}%
+    const [candidatesCount, topMatch] = await Promise.all([
+  db.candidatePipeline.count({
+    where: { jobId: job.id },
+  }),
+  db.matchScore.findFirst({
+    where: { jobId: job.id },
+    orderBy: { percent: "desc" },
+    select: { percent: true },
+  }),
+]);
+
+const summary = `تقرير أسبوعي لوظيفة "${job.title}":
+- عدد المرشحين: ${candidatesCount}
+- أعلى نسبة تطابق: ${topMatch?.percent ?? 0}%
 - الحالة: ${job.status}`;
 
     await db.notification.create({
@@ -124,8 +129,8 @@ export async function POST(request: Request) {
               </div>
               <div style="padding:28px;">
                 <h2>تقرير الوظيفة: ${safeJobTitle}</h2>
-                <p>عدد المتقدمين: <strong>${apps.length}</strong></p>
-                <p>أعلى نسبة تطابق: <strong>${apps[0]?.matchPercent ?? 0}%</strong></p>
+                <p>عدد المرشحين: <strong>${candidatesCount}</strong></p>
+                <p>أعلى نسبة تطابق: <strong>${topMatch?.percent ?? 0}%</strong></p>
                 <p>حالة الوظيفة: <strong>${escapeHtml(job.status)}</strong></p>
               </div>
               <div style="background:#F7FAFF;padding:16px;text-align:center;color:#64748b;font-size:12px;">

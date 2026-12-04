@@ -21,7 +21,6 @@ import {
 import { Loader2 } from "lucide-react";
 import {
   TECH_CATEGORIES,
-  JOB_TYPES,
   YEMEN_GOVERNORATES,
   TECH_SKILLS_LIBRARY,
 } from "@/lib/constants";
@@ -231,49 +230,35 @@ export function JobCreationForm({
   </datalist>
 </div>
       </div>
-      <div className="grid sm:grid-cols-3 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="job-experience">سنوات الخبرة</Label>
-          <Input
-            id="job-experience"
-            name="experienceYears"
-            type="number"
-            min={0}
-            max={40}
-            defaultValue={0}
-          />
-        </div>
+      <div className="grid sm:grid-cols-2 gap-3">
+  <div className="space-y-1.5">
+    <Label htmlFor="job-experience">سنوات الخبرة</Label>
+    <Input
+      id="job-experience"
+      name="experienceYears"
+      type="number"
+      min={0}
+      max={40}
+      defaultValue={0}
+    />
+  </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="job-type">نوع الدوام</Label>
-          <Select name="jobType" defaultValue="دوام كامل">
-            <SelectTrigger id="job-type">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {JOB_TYPES.map((t) => (
-                <SelectItem key={t} value={t}>{t}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="job-location">المحافظة</Label>
-          <Select name="location">
-            <SelectTrigger id="job-location">
-              <SelectValue placeholder="اختر المحافظة" />
-            </SelectTrigger>
-            <SelectContent>
-              {YEMEN_GOVERNORATES.map((governorate) => (
-                <SelectItem key={governorate} value={governorate}>
-                  {governorate}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+  <div className="space-y-1.5">
+    <Label htmlFor="job-location">المحافظة</Label>
+    <Select name="location">
+      <SelectTrigger id="job-location">
+        <SelectValue placeholder="اختر المحافظة" />
+      </SelectTrigger>
+      <SelectContent>
+        {YEMEN_GOVERNORATES.map((governorate) => (
+          <SelectItem key={governorate} value={governorate}>
+            {governorate}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  </div>
+</div>
 
       <div className="space-y-1.5">
         <Label htmlFor="job-description">وصف الوظيفة *</Label>

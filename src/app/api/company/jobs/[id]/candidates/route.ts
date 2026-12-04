@@ -28,11 +28,9 @@ export async function PATCH(
   }
 
   const job = await db.job.findUnique({
-    where: { id },
-    include: {
-      company: { select: { userId: true } },
-    },
-  });
+  where: { id },
+  include: { company: { select: { userId: true } } },
+});
 
   if (!job || job.company.userId !== user.id) {
     return NextResponse.json(
@@ -85,6 +83,10 @@ export async function PATCH(
           select: {
             userId: true,
             consentShareCv: true,
+            city: true,
+            acceptableWorkplaces: true,
+            acceptableSchedules: true,
+            acceptableOpportunityTypes: true,
           },
         },
       },
@@ -206,9 +208,9 @@ export async function PATCH(
       data: {
         userId: pipeline.seeker.userId,
         type:
-          hiringStatus === "INTERVIEW"
-            ? "INTERVIEW"
-            : "APPLICATION_STATUS",
+  hiringStatus === "INTERVIEW"
+    ? "INTERVIEW"
+    : "HIRING_UPDATE",
         title: `تحديث ترشيحك — ${currentJob.title}`,
         message: `حدّثت شركة ${currentJob.company.name} مرحلة ترشيحك لوظيفة "${currentJob.title}" إلى: ${statusLabels[hiringStatus]}.`,
         dataJson: JSON.stringify({
@@ -318,13 +320,17 @@ export async function GET(
       orderBy: { createdAt: "desc" },
       include: {
         seeker: {
-          select: {
-            id: true,
-            fullName: true,
-            cvParsedJson: true,
-            consentShareCv: true,
-          },
-        },
+  select: {
+    id: true,
+    fullName: true,
+    cvParsedJson: true,
+    consentShareCv: true,
+    city: true,
+    acceptableWorkplaces: true,
+    acceptableSchedules: true,
+    acceptableOpportunityTypes: true,
+  },
+},
       },
     }),
 
@@ -382,7 +388,78 @@ if (canSeeCv && seeker.cvParsedJson) {
     cv = null;
   }
 }
+      // حساب توافق ظروف العمل دون التأثير في النسبة المهنية.
+      const workConditionsCriteria: {
+        label: string;
+        matches: boolean;
+      }[] = [];
 
+      if (
+        job.workplaceType &&
+        seeker.acceptableWorkplaces.length > 0
+      ) {
+        workConditionsCriteria.push({
+          label: "مكان العمل",
+          matches: seeker.acceptableWorkplaces.includes(
+            job.workplaceType
+          ),
+        });
+      }
+
+      // المدينة تُقارن فقط للعمل الحضوري أو الهجين.
+      if (
+        (job.workplaceType === "ONSITE" ||
+          job.workplaceType === "HYBRID") &&
+        job.location?.trim() &&
+        seeker.city?.trim()
+      ) {
+        workConditionsCriteria.push({
+          label: "المحافظة",
+          matches:
+            job.location.trim().toLowerCase() ===
+            seeker.city.trim().toLowerCase(),
+        });
+      }
+
+      if (
+        job.scheduleType &&
+        seeker.acceptableSchedules.length > 0
+      ) {
+        workConditionsCriteria.push({
+          label: "جدول العمل",
+          matches: seeker.acceptableSchedules.includes(
+            job.scheduleType
+          ),
+        });
+      }
+
+      if (
+        job.opportunityType &&
+        seeker.acceptableOpportunityTypes.length > 0
+      ) {
+        workConditionsCriteria.push({
+          label: "نوع الفرصة",
+          matches: seeker.acceptableOpportunityTypes.includes(
+            job.opportunityType
+          ),
+        });
+      }
+
+      const workConditions = {
+        matchedCount: workConditionsCriteria.filter(
+          (criterion) => criterion.matches
+        ).length,
+        evaluatedCount: workConditionsCriteria.length,
+        matchRatio:
+          workConditionsCriteria.length > 0
+            ? workConditionsCriteria.filter(
+                (criterion) => criterion.matches
+              ).length / workConditionsCriteria.length
+            : null,
+        mismatches: workConditionsCriteria
+          .filter((criterion) => !criterion.matches)
+          .map((criterion) => criterion.label),
+      };
       return {
         candidateId: seeker.id,
         fullName: canSeeCv
@@ -392,7 +469,7 @@ if (canSeeCv && seeker.cvParsedJson) {
         matchPercent: matchMap.get(seeker.id)?.percent ?? 0,
 
 matchBreakdown: matchMap.get(seeker.id)?.breakdown ?? null,
-
+        workConditions,
         accessStatus: pipeline.accessStatus,
         hiringStatus: pipeline.hiringStatus,
 
@@ -411,8 +488,41 @@ matchBreakdown: matchMap.get(seeker.id)?.breakdown ?? null,
           canSeeCv && cv ? cv.experienceYears : undefined,
         education: canSeeCv && cv ? cv.education ?? [] : [],
       };
-    })
+       })
     .sort((a, b) => b.matchPercent - a.matchPercent);
+
+// كسر التعادل بظروف العمل دون التأثير في النسبة المهنية.
+// المرشحون الذين لا تتوفر لهم بيانات كافية يحتفظون بمواضعهم.
+for (let start = 0; start < candidates.length;) {
+  let end = start + 1;
+
+  while (
+    end < candidates.length &&
+    candidates[end].matchPercent === candidates[start].matchPercent
+  ) {
+    end++;
+  }
+
+  const group = candidates.slice(start, end);
+
+  const evaluatedCandidates = group
+    .filter((candidate) => candidate.workConditions.matchRatio !== null)
+    .sort(
+      (a, b) =>
+        b.workConditions.matchRatio! - a.workConditions.matchRatio!
+    );
+
+  let evaluatedIndex = 0;
+
+  for (let i = 0; i < group.length; i++) {
+    if (group[i].workConditions.matchRatio !== null) {
+      group[i] = evaluatedCandidates[evaluatedIndex++];
+    }
+  }
+
+  candidates.splice(start, group.length, ...group);
+  start = end;
+}
 
   return NextResponse.json({
     job: { id: job.id, title: job.title },

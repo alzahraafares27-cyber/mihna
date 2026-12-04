@@ -61,6 +61,7 @@ model SeekerProfile {
   cvUploadedAt               DateTime?
   cvText                     String? // extracted text for matching
   cvParsedJson               String? // JSON: skills, experience, education
+  cvAnalysisSource           String?
   skillsJson                 String? // quick array of skills
   consentShareCv             Boolean   @default(false)
   consentEmailAlerts         Boolean   @default(true)
@@ -161,6 +162,7 @@ model MatchScore {
   seekerId  String
   percent   Int
   breakdown String // JSON with explanation
+  source    String?
   createdAt DateTime @default(now())
 
   job    Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
@@ -186,7 +188,7 @@ model CareerPlan {
 model Notification {
   id        String   @id @default(cuid())
   userId    String
-  type      String // JOB_MATCH | APPLICATION_STATUS | NEW_CANDIDATE | SYSTEM | INTERVIEW
+  type      String // NEW_CANDIDATE | HIRING_UPDATE | INTERVIEW | SYSTEM
   title     String
   message   String
   dataJson  String?
@@ -244,4 +246,44 @@ model CandidatePipeline {
   @@index([jobId])
   @@index([accessStatus])
   @@index([hiringStatus])
+}
+// ---------- Career learning resources ----------
+model CareerLearningResource {
+  id                    String   @id
+  identityKey           String   @unique
+
+  title                 Json
+  description           Json
+  canonicalUrl          String?
+  provider              Json
+
+  type                  String
+  languages             String[] @default([])
+  languageRequirements  Json?
+  levels                String[] @default([])
+  categories            String[] @default([])
+  skills                Json
+
+  access                String
+  requiresRegistration  Boolean?
+  trustLevel            String
+
+  status                String   @default("PENDING")
+  verificationStatus    String   @default("unverified")
+
+  lastCheckedAt         DateTime?
+  checkedBy             String?
+  verificationNotes     String?
+  verificationEvidence  Json?
+
+  source                String   @default("AI")
+  sourceMetadata        Json?
+
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([status])
+  @@index([verificationStatus])
+  @@index([trustLevel])
+  @@index([source])
 }
